@@ -34,7 +34,12 @@ public abstract class Goal
 
     public virtual string GetDetailsString()
     {
-        string status = IsComplete() ? "X" : " ";
+        string status = " ";
+
+        if (IsComplete())
+        {
+            status = "X";
+        }
 
         return $"[{status}] {_shortName} ({_description})";
     }
