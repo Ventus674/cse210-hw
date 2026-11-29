@@ -4,8 +4,14 @@ using System.IO;
 
 public class GoalManager
 {
-    private List<Goal> _goals = new List<Goal>();
-    private int _score = 0;
+    private List<Goal> _goals;
+    private int _score;
+
+    public GoalManager()
+    {
+        _goals = new List<Goal>();
+        _score = 0;
+    }
 
     public void Start()
     {
@@ -14,6 +20,7 @@ public class GoalManager
         while (choice != "6")
         {
             Console.WriteLine();
+
             DisplayPlayerInfo();
 
             Console.WriteLine();
@@ -24,9 +31,10 @@ public class GoalManager
             Console.WriteLine("  4. Load Goals");
             Console.WriteLine("  5. Record Event");
             Console.WriteLine("  6. Quit");
+
             Console.Write("Select a choice from the menu: ");
 
-            choice = Console.ReadLine();
+            choice = Console.ReadLine() ?? "";
 
             switch (choice)
             {
@@ -56,7 +64,7 @@ public class GoalManager
                     break;
 
                 default:
-                    Console.WriteLine("Invalid choice.");
+                    Console.WriteLine("Invalid menu choice.");
                     break;
             }
         }
@@ -68,9 +76,8 @@ public class GoalManager
         int progress = _score % 1000;
         int filledBars = progress / 100;
 
-        string progressBar =
-            new string('#', filledBars) +
-            new string('-', 10 - filledBars);
+        string progressBar = new string('#', filledBars);
+        progressBar += new string('-', 10 - filledBars);
 
         Console.WriteLine("==============================");
         Console.WriteLine("        ETERNAL QUEST");
@@ -120,13 +127,16 @@ public class GoalManager
 
     public void CreateGoal()
     {
+        Console.WriteLine();
         Console.WriteLine("The types of goals are:");
         Console.WriteLine("  1. Simple Goal");
         Console.WriteLine("  2. Eternal Goal");
         Console.WriteLine("  3. Checklist Goal");
-        Console.Write("Which type of goal would you like to create? ");
 
-        string goalType = Console.ReadLine();
+        Console.Write(
+            "Which type of goal would you like to create? ");
+
+        string goalType = Console.ReadLine() ?? "";
 
         if (goalType != "1" &&
             goalType != "2" &&
@@ -136,38 +146,44 @@ public class GoalManager
             return;
         }
 
-        Console.Write("What is the name of your goal? ");
-        string name = Console.ReadLine().Replace("|", "/");
+        string name = ReadText(
+            "What is the name of your goal? ");
 
-        Console.Write("What is a short description of it? ");
-        string description = Console.ReadLine().Replace("|", "/");
+        string description = ReadText(
+            "What is a short description of it? ");
 
         int points = ReadNumber(
-            "What is the amount of points associated with this goal? ", 1);
+            "What is the amount of points associated with this goal? ",
+            1);
 
-        switch (goalType)
+        if (goalType == "1")
         {
-            case "1":
-                _goals.Add(
-                    new SimpleGoal(name, description, points));
-                break;
+            SimpleGoal goal = new SimpleGoal(
+                name, description, points);
 
-            case "2":
-                _goals.Add(
-                    new EternalGoal(name, description, points));
-                break;
+            _goals.Add(goal);
+        }
+        else if (goalType == "2")
+        {
+            EternalGoal goal = new EternalGoal(
+                name, description, points);
 
-            case "3":
-                int target = ReadNumber(
-                    "How many times does this goal need to be accomplished? ", 1);
+            _goals.Add(goal);
+        }
+        else if (goalType == "3")
+        {
+            int target = ReadNumber(
+                "How many times must this goal be accomplished? ",
+                1);
 
-                int bonus = ReadNumber(
-                    "What is the bonus for accomplishing it that many times? ", 0);
+            int bonus = ReadNumber(
+                "What is the bonus for completing this goal? ",
+                0);
 
-                _goals.Add(
-                    new ChecklistGoal(name, description,
-                        points, target, bonus));
-                break;
+            ChecklistGoal goal = new ChecklistGoal(
+                name, description, points, target, bonus);
+
+            _goals.Add(goal);
         }
 
         Console.WriteLine("Your goal has been created!");
@@ -228,10 +244,12 @@ public class GoalManager
         {
             Console.WriteLine(
                 "You have already completed this goal.");
+
             return;
         }
 
         int previousLevel = GetLevel();
+        string previousRank = GetRank();
 
         int earnedPoints = selectedGoal.RecordEvent();
 
@@ -244,6 +262,7 @@ public class GoalManager
             $"You now have {_score} points.");
 
         int newLevel = GetLevel();
+        string newRank = GetRank();
 
         if (newLevel > previousLevel)
         {
@@ -252,7 +271,16 @@ public class GoalManager
             Console.WriteLine("          LEVEL UP!");
             Console.WriteLine(
                 $"You have reached Level {newLevel}!");
-            Console.WriteLine($"Current Rank: {GetRank()}");
+            Console.WriteLine("******************************");
+        }
+
+        if (newRank != previousRank)
+        {
+            Console.WriteLine();
+            Console.WriteLine("******************************");
+            Console.WriteLine("          NEW RANK!");
+            Console.WriteLine(
+                $"You are now a {newRank}!");
             Console.WriteLine("******************************");
         }
     }
@@ -262,7 +290,7 @@ public class GoalManager
         Console.Write(
             "What is the filename for the goal file? ");
 
-        string filename = Console.ReadLine();
+        string filename = Console.ReadLine() ?? "";
 
         try
         {
@@ -283,8 +311,7 @@ public class GoalManager
         }
         catch (Exception)
         {
-            Console.WriteLine(
-                "Unable to save the file.");
+            Console.WriteLine("Unable to save the file.");
         }
     }
 
@@ -293,7 +320,7 @@ public class GoalManager
         Console.Write(
             "What is the filename for the goal file? ");
 
-        string filename = Console.ReadLine();
+        string filename = Console.ReadLine() ?? "";
 
         if (!File.Exists(filename))
         {
@@ -304,6 +331,11 @@ public class GoalManager
         try
         {
             string[] lines = File.ReadAllLines(filename);
+
+            if (lines.Length == 0)
+            {
+                throw new FormatException();
+            }
 
             int loadedScore = int.Parse(lines[0]);
 
@@ -318,40 +350,75 @@ public class GoalManager
             {
                 string[] parts = lines[i].Split('|');
 
+                if (parts.Length < 4)
+                {
+                    throw new FormatException();
+                }
+
                 string goalType = parts[0];
                 string name = parts[1];
                 string description = parts[2];
                 int points = int.Parse(parts[3]);
 
-                switch (goalType)
+                if (points < 1)
                 {
-                    case "SimpleGoal":
-                        bool isComplete = bool.Parse(parts[4]);
+                    throw new FormatException();
+                }
 
-                        loadedGoals.Add(
-                            new SimpleGoal(name, description,
-                                points, isComplete));
-                        break;
-
-                    case "EternalGoal":
-                        loadedGoals.Add(
-                            new EternalGoal(name, description,
-                                points));
-                        break;
-
-                    case "ChecklistGoal":
-                        int target = int.Parse(parts[4]);
-                        int bonus = int.Parse(parts[5]);
-                        int amountCompleted = int.Parse(parts[6]);
-
-                        loadedGoals.Add(
-                            new ChecklistGoal(name, description,
-                                points, target, bonus,
-                                amountCompleted));
-                        break;
-
-                    default:
+                if (goalType == "SimpleGoal")
+                {
+                    if (parts.Length != 5)
+                    {
                         throw new FormatException();
+                    }
+
+                    bool isComplete = bool.Parse(parts[4]);
+
+                    SimpleGoal goal = new SimpleGoal(
+                        name, description, points, isComplete);
+
+                    loadedGoals.Add(goal);
+                }
+                else if (goalType == "EternalGoal")
+                {
+                    if (parts.Length != 4)
+                    {
+                        throw new FormatException();
+                    }
+
+                    EternalGoal goal = new EternalGoal(
+                        name, description, points);
+
+                    loadedGoals.Add(goal);
+                }
+                else if (goalType == "ChecklistGoal")
+                {
+                    if (parts.Length != 7)
+                    {
+                        throw new FormatException();
+                    }
+
+                    int target = int.Parse(parts[4]);
+                    int bonus = int.Parse(parts[5]);
+                    int amountCompleted = int.Parse(parts[6]);
+
+                    if (target < 1 ||
+                        bonus < 0 ||
+                        amountCompleted < 0 ||
+                        amountCompleted > target)
+                    {
+                        throw new FormatException();
+                    }
+
+                    ChecklistGoal goal = new ChecklistGoal(
+                        name, description, points,
+                        target, bonus, amountCompleted);
+
+                    loadedGoals.Add(goal);
+                }
+                else
+                {
+                    throw new FormatException();
                 }
             }
 
@@ -376,14 +443,33 @@ public class GoalManager
         {
             Console.Write(prompt);
 
-            if (int.TryParse(Console.ReadLine(), out number)
-                && number >= minimum)
+            string input = Console.ReadLine() ?? "";
+
+            if (int.TryParse(input, out number) &&
+                number >= minimum)
             {
                 return number;
             }
 
             Console.WriteLine(
                 $"Please enter a number of at least {minimum}.");
+        }
+    }
+
+    private string ReadText(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+
+            string input = Console.ReadLine() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(input))
+            {
+                return input.Trim().Replace("|", "/");
+            }
+
+            Console.WriteLine("Please enter a valid response.");
         }
     }
 }
