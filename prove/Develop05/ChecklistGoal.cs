@@ -28,7 +28,7 @@ public class ChecklistGoal : Goal
         if (IsComplete())
         {
             Console.WriteLine(
-                $"Checklist completed! You earned a bonus of {_bonus} points!");
+                $"Checklist completed! Bonus: {_bonus} points!");
 
             return GetPoints() + _bonus;
         }
@@ -44,12 +44,12 @@ public class ChecklistGoal : Goal
     public override string GetDetailsString()
     {
         return base.GetDetailsString() +
-               $" -- Completed {_amountCompleted}/{_target} times";
+            $" -- Completed {_amountCompleted}/{_target} times";
     }
 
     public override string GetStringRepresentation()
     {
         return $"ChecklistGoal|{GetName()}|{GetDescription()}|" +
-               $"{GetPoints()}|{_target}|{_bonus}|{_amountCompleted}";
+            $"{GetPoints()}|{_target}|{_bonus}|{_amountCompleted}";
     }
 }
