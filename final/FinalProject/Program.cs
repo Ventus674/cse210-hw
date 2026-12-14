@@ -4,6 +4,7 @@ class Program
 {
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello FinalProject World!");
+        CareerManager manager = new CareerManager();
+        manager.Run();
     }
 }
